@@ -146,14 +146,17 @@ function buildContexts(corpus) {
       });
       const text = entries.map(row => row[column]).join(' ');
       const boundaries = [0];
-      for (const { index, segment } of segmenter.segment(text)) {
-        // Greek editions also use the semicolon as a question mark.
-        if (locale === 'el') {
-          for (const match of segment.matchAll(/[;;]\s+/gu)) {
-            boundaries.push(index + match.index + match[0].length);
-          }
+      if (locale === 'el') {
+        // Greek editions can start a new sentence in lowercase.
+        const endOfSentence = /(?:(?<!\.)\.(?!\.)|[;;?!])[’”»'")\]]*(?=\s|$)/gu;
+        for (const match of text.matchAll(endOfSentence)) {
+          boundaries.push(match.index + match[0].length);
         }
-        boundaries.push(index + segment.length);
+        if (boundaries.at(-1) !== text.length) boundaries.push(text.length);
+      } else {
+        for (const { index, segment } of segmenter.segment(text)) {
+          boundaries.push(index + segment.length);
+        }
       }
       let left = 0;
       let right = 0;
