@@ -25,7 +25,7 @@
 <header>
 <h1>THUCYDIDES</h1>
 <p class="subtitle">SEMANTIC SEARCH · ISTORIA RĂZBOIULUI PELOPONESIAC</p>
-<p>8 cărți · 3 587 perechi de secțiuni</p>
+<p>Corpus complet · toate cele 8 cărți · 3 587 de secțiuni (1.1.1–8.109.2)</p>
 </header>
 <form id="search">
 <fieldset class="modes">
@@ -38,6 +38,15 @@
 <label id="query-label" for="query">Interogare în engleză</label>
 <input id="query" type="search" maxlength="1500" required placeholder="How do powerful states justify domination?">
 <p id="hint" class="muted">Prima căutare semantică descarcă modelul în browser (aprox. 110 MB).</p>
+<div class="filters">
+<label for="limit">Număr de rezultate</label>
+<select id="limit" name="limit">
+<option value="10" selected>10</option>
+<option value="20">20</option>
+<option value="50">50</option>
+<option value="all">Fără limită</option>
+</select>
+</div>
 <button id="submit" type="submit">Caută</button>
 </form>
 <p id="status" role="status" aria-live="polite"></p>

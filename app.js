@@ -126,12 +126,14 @@ function sourceLink(edition) {
   return link;
 }
 
-function render(corpus, hits, mode, query) {
+function render(corpus, hits, total, mode, query) {
   items.replaceChildren();
   hitsToDisplay = hits.map(([index, score, forms = []]) => ({ row: corpus[index], score, forms, mode }));
   selected = new Set(hitsToDisplay.map(hit => hit.row[0]));
   visible = 0;
-  document.querySelector('#count').textContent = `${hitsToDisplay.length} rezultate`;
+  document.querySelector('#count').textContent = hits.length === total
+    ? `${total} rezultate`
+    : `${hits.length} din ${total} rezultate`;
   document.querySelector('#submitted').textContent = `${labels[mode][0]} · ${query}`;
   results.hidden = hitsToDisplay.length === 0;
   download.disabled = selected.size === 0;
@@ -191,6 +193,7 @@ form.addEventListener('change', event => {
 form.addEventListener('submit', async event => {
   event.preventDefault();
   const mode = form.elements.mode.value;
+  const limit = form.elements.limit.value;
   const query = queryInput.value.trim();
   if (!query) return;
   submit.disabled = true;
@@ -203,7 +206,8 @@ form.addEventListener('submit', async event => {
     else if (mode === 'lemma') hits = await lemma(query);
     else hits = lexical(corpus, query, mode === 'greek');
     hits.sort((a, b) => b[1] - a[1] || a[0] - b[0]);
-    render(corpus, hits, mode, query);
+    const displayedHits = limit === 'all' ? hits : hits.slice(0, Number(limit));
+    render(corpus, displayedHits, hits.length, mode, query);
     status.textContent = hits.length ? '' : 'Nu s-au găsit pasaje pentru interogarea aceasta.';
   } catch (error) {
     status.textContent = error.message;
