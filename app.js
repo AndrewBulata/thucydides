@@ -126,9 +126,67 @@ function sourceLink(edition) {
   return link;
 }
 
+const sentenceContexts = new WeakMap();
+
+function buildContexts(corpus) {
+  const contexts = corpus.map(() => []);
+  for (const [column, locale] of [[1, 'en'], [2, 'el']]) {
+    const segmenter = new Intl.Segmenter(locale, { granularity: 'sentence' });
+    let first = 0;
+    while (first < corpus.length) {
+      const book = corpus[first][0].split('.')[0];
+      let end = first + 1;
+      while (end < corpus.length && corpus[end][0].startsWith(book + '.')) end++;
+      const entries = corpus.slice(first, end);
+      let offset = 0;
+      const starts = entries.map(row => {
+        const start = offset;
+        offset += row[column].length + 1;
+        return start;
+      });
+      const text = entries.map(row => row[column]).join(' ');
+      const boundaries = [0];
+      for (const { index, segment } of segmenter.segment(text)) {
+        // Greek editions also use the semicolon as a question mark.
+        if (locale === 'el') {
+          for (const match of segment.matchAll(/[;;]\s+/gu)) {
+            boundaries.push(index + match.index + match[0].length);
+          }
+        }
+        boundaries.push(index + segment.length);
+      }
+      let left = 0;
+      let right = 0;
+      let from = 0;
+      let to = 0;
+      entries.forEach((row, i) => {
+        const start = starts[i];
+        const stop = start + row[column].length;
+        while (boundaries[left + 1] <= start) left++;
+        right = Math.max(right, left + 1);
+        while (boundaries[right] < stop) right++;
+        const begin = boundaries[left];
+        const finish = boundaries[right];
+        while (from < i && starts[from] + entries[from][column].length <= begin) from++;
+        to = Math.max(to, i);
+        while (to + 1 < entries.length && starts[to + 1] < finish) to++;
+        contexts[first + i].push({
+          text: text.slice(begin, finish).trim(),
+          reference: from === to ? entries[from][0] : entries[from][0] + '–' + entries[to][0],
+        });
+      });
+      first = end;
+    }
+  }
+  return contexts;
+}
+
 function render(corpus, hits, total, mode, query) {
   items.replaceChildren();
-  hitsToDisplay = hits.map(([index, score, forms = []]) => ({ row: corpus[index], score, forms, mode }));
+  if (!sentenceContexts.has(corpus)) sentenceContexts.set(corpus, buildContexts(corpus));
+  const contexts = sentenceContexts.get(corpus);
+  hitsToDisplay = hits.map(([index, score, forms = []]) =>
+    ({ row: corpus[index], context: contexts[index], score, forms, mode }));
   selected = new Set(hitsToDisplay.map(hit => hit.row[0]));
   visible = 0;
   document.querySelector('#count').textContent = hits.length === total
@@ -143,7 +201,8 @@ function render(corpus, hits, total, mode, query) {
 function showMore() {
   const end = Math.min(visible + pageSize, hitsToDisplay.length);
   for (const hit of hitsToDisplay.slice(visible, end)) {
-    const [ref, english, original] = hit.row;
+    const [ref] = hit.row;
+    const [english, original] = hit.context;
     const article = document.createElement('article');
     const toggle = document.createElement('input');
     toggle.type = 'checkbox';
@@ -161,14 +220,18 @@ function showMore() {
     if (hit.forms.length) article.append(element('p', `Forme găsite · ${hit.forms.join(', ')}`));
     const parallel = document.createElement('div');
     parallel.className = 'parallel';
-    for (const [title, text, lang, edition] of [
+    for (const [title, context, lang, edition] of [
       ['Engleză · Richard Crawley', english, 'en', 'eng6'],
       ['Greacă veche · H. Stuart Jones', original, 'grc', 'grc2'],
     ]) {
       const column = document.createElement('div');
-      const passage = element('p', text);
+      const passage = element('p', context.text);
       passage.lang = lang;
-      column.append(element('h4', title), passage, sourceLink(edition));
+      column.append(element('h4', title), passage);
+      if (context.reference !== ref) {
+        column.append(element('small', 'Context · ' + context.reference), document.createElement('br'));
+      }
+      column.append(sourceLink(edition));
       parallel.append(column);
     }
     article.append(parallel);
@@ -218,12 +281,12 @@ form.addEventListener('submit', async event => {
 
 download.addEventListener('click', () => {
   const rows = [['reference', 'book', 'chapter', 'section', 'mode', 'score', 'alignment',
-    'english_crawley', 'greek_jones', 'english_cts', 'greek_cts', 'source', 'license', 'matched_forms']];
-  for (const { row: [ref, english, greek], score, forms, mode } of hitsToDisplay) {
+    'english_crawley', 'greek_jones', 'english_cts', 'greek_cts', 'source', 'license', 'matched_forms', 'english_context', 'english_context_refs', 'greek_context', 'greek_context_refs']];
+  for (const { row: [ref, english, greek], context: [enContext, grContext], score, forms, mode } of hitsToDisplay) {
     if (!selected.has(ref)) continue;
     rows.push([ref, ...ref.split('.'), labels[mode][0], score, 'Referință comună', english, greek,
       urn + 'eng6:' + ref, urn + 'grc2:' + ref, 'Perseus Digital Library, Tufts University',
-      'CC BY-SA 4.0', forms.join(' · ')]);
+      'CC BY-SA 4.0', forms.join(' · '), enContext.text, enContext.reference, grContext.text, grContext.reference]);
   }
   const csv = rows.map(row => row.map(value => '"' + String(value).replaceAll('"', '""') + '"').join(',')).join('\r\n');
   const link = document.createElement('a');
