@@ -1,0 +1,40 @@
+:root {
+  color-scheme: light;
+  font: 1.07rem/1.53 Georgia, serif;
+  color: #142a30;
+  background: #fafbf9;
+  --accent: #1d5a5d;
+  --surface: #e8f0ee;
+  --border: #cbd6d3;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+main { width: min(100% - 2rem, 76rem); margin: 0 auto; padding: 3.2rem 0 2rem; }
+h1 { margin: 0; font-size: clamp(2rem, 5vw, 3.3rem); line-height: 1.13; }
+.subtitle { letter-spacing: .045em; font-size: .88rem; color: #435c60; margin: .55rem 0 1.7rem; }
+form, article { border: 1px solid var(--border); border-radius: .65rem; padding: 1.2rem; margin: 0 0 .85rem; }
+fieldset { padding: 0; border: 0; margin: 0; min-width: 0; }
+legend, label[for] { font-weight: bold; }
+.modes { margin-bottom: 1.05rem; }
+.modes label { display: inline-block; margin: .25rem .85rem .25rem 0; }
+input[type=radio], input[type=checkbox] { accent-color: var(--accent); }
+input[type=search], select { width: 100%; background: var(--surface); border: 1px solid var(--border); border-radius: .45rem; color: inherit; padding: .62rem .7rem; font: inherit; }
+input[type=search] { margin-top: .3rem; }
+.muted, small, footer { color: #435c60; font-size: .87rem; }
+.filters { width: min(100%, 12rem); margin: .9rem 0; }
+button { font: inherit; padding: .55rem .9rem; border: 1px solid var(--accent); border-radius: .45rem; background: var(--accent); color: white; cursor: pointer; }
+button:disabled { opacity: .55; cursor: default; }
+.secondary { background: transparent; color: var(--accent); }
+a { color: var(--accent); }
+article h3 { margin: 0; font-size: 1.37rem; }
+article .parallel { display: grid; grid-template-columns: 1fr 1fr; gap: 1.5rem; }
+article h4 { margin: .8rem 0 .25rem; }
+article p { margin: .25rem 0 .5rem; }
+article [lang=grc] { font-family: Georgia, 'Times New Roman', serif; }
+footer { margin-top: 2rem; border-top: 1px solid var(--border); padding-top: 1rem; }
+#status:empty { display: none; }
+#status { white-space: pre-line; }
+@media (max-width: 650px) {
+  main { padding-top: 1.75rem; }
+  article .parallel { grid-template-columns: 1fr; gap: .45rem; }
+}
